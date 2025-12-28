@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaokao English Highlighter</title>
+    <meta name="description" content="An English learning tool to highlight Gaokao vocabulary in your text.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@400;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Gaokao Vocab <span>Highlighter</span></h1>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <textarea id="inputText"
+                    placeholder="Enter or paste your English text here to see which words are in the Gaokao syllabus..."></textarea>
+                <div class="controls">
+                    <div class="filter-group">
+                        <label>Highlight Mode:</label>
+                        <select id="highlightMode">
+                            <option value="all">All Words</option>
+                            <option value="unknown">Unknown Only</option>
+                            <option value="learned">Learned Only</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button id="aiConfigBtn" class="icon-btn" title="AI Settings"
+                            style="padding: 0.75rem;">⚙️</button>
+                        <button id="makeSentenceBtn" class="accent">Make Sentence</button>
+                        <button id="clearBtn">Clear</button>
+                        <button id="highlightBtn" class="primary">Highlight</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="management-section">
+                <div class="management-header">
+                    <h3>Manage Vocabulary <span id="vocabTotalCount"
+                            style="font-size: 0.8em; color: #666; font-weight: normal;"></span></h3>
+                    <button id="toggleManageBtn">Show List</button>
+                </div>
+                <div id="manageContent" class="management-content hidden">
+                    <div class="data-actions">
+                        <button id="exportCsvBtn" class="secondary">Export CSV</button>
+                        <button id="importCsvBtn" class="secondary">Import CSV</button>
+                        <button id="resetVocabBtn" class="secondary danger">Reset</button>
+                        <button id="reviewVocabBtn" class="primary" style="background: #8b5cf6;">Review / Flash
+                            Cards</button>
+                        <input type="file" id="csvFileInput" accept=".csv" class="hidden" style="display:none">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;">
+                        <!-- Add Word Row (Top) -->
+                        <div class="input-group" style="display: flex; gap: 10px;">
+                            <input type="text" id="newWordInput" placeholder="Add new word..."
+                                style="flex: 1; box-sizing: border-box; padding: 8px; height: 40px;">
+                            <button id="addWordBtn" style="height: 40px;">Add</button>
+                        </div>
+
+                        <!-- Search Row (Bottom) -->
+                        <input type="text" id="searchVocabInput" placeholder="Search words... (Type to filter)"
+                            style="width: 100%; box-sizing: border-box; padding: 8px; height: 40px;">
+                    </div>
+                    <!-- A-Z Navigation Bar -->
+                    <div class="az-container">
+                        <div id="azBar" class="az-links">
+                            <!-- Javascript will populate this -->
+                        </div>
+                        <div id="azStats" class="az-stats">
+                            <!-- Stats will appear here -->
+                        </div>
+                    </div>
+                    <div class="vocab-list-container">
+                        <table id="vocabTable">
+                            <thead>
+                                <tr>
+                                    <th>Word</th>
+                                    <th>Status</th>
+                                    <th>Source</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vocabList">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="output-section">
+                <div class="output-header">
+                    <h2>Analysis Result</h2>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button id="mainTtsBtn" class="icon-btn hidden" title="Read Aloud">🔊</button>
+                        <span id="stats">Words found: 0</span>
+                    </div>
+                </div>
+                <div id="mainTargetWords" class="target-words-bar hidden">
+                    <!-- Dynamic badges -->
+                </div>
+                <div id="outputText" class="output-area">
+                    <div class="placeholder">Highlighted text will appear here.</div>
+                </div>
+                <!-- AI Extra Content Area -->
+                <div id="aiAnalysisDisplay" class="analysis-area hidden">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2025 Gaokao Vocab Highlighter <span style="opacity:0.7">Alpha 0.3</span> | Created by
+                <strong>meshnet</strong>
+            </p>
+        </footer>
+    </div>
+    <!-- Custom Modal for Adding Words -->
+    <div id="addWordModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 id="modalWordDisplay">Add "word" to vocabulary</h3>
+            <div class="modal-actions">
+                <button id="modalLearnedBtn" class="primary success">加入词汇表 (Learned)</button>
+                <button id="modalUnknownBtn" class="primary warning">加入词汇表 (Unknown)</button>
+                <button id="modalSearchBtn" class="secondary" style="border-color: #3b82f6; color: #3b82f6;">Youdao Dict
+                    (英汉)</button>
+                <button id="modalCancelBtn" class="secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- AI Config Modal -->
+    <div id="aiConfigModal" class="modal hidden">
+        <div class="modal-content" style="text-align: left; max-width: 500px;">
+            <h3>AI Settings</h3>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="display:block; margin-bottom:5px; color:#94a3b8;">Style / Context Keywords:</label>
+                <input type="text" id="aiStyle" placeholder="e.g. funny, business, sci-fi" style="width:100%;">
+            </div>
+            <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block; margin-bottom:5px; color:#94a3b8;">Word Count (Target):</label>
+                    <input type="number" id="aiWordCount" value="5" min="1" max="20" style="width:100%;">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label style="display:block; margin-bottom:5px; color:#94a3b8;">Structure:</label>
+                    <select id="aiStructure" style="width:100%;">
+                        <option value="sentence">Single Sentence</option>
+                        <option value="paragraph">Short Paragraph</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-checklist" style="margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="aiTranslate"> Include Translation (Chinese)
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="aiGrammar"> Include Grammar Analysis
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="aiImage"> Include Image (Imagen 4)
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button id="saveAiConfigBtn" class="primary">Save & Close</button>
+                <button id="checkModelsBtn" class="secondary" style="font-size: 0.8em;"
+                    title="Check available API models">Check Models</button>
+                <button id="cancelAiConfigBtn" class="secondary">Cancel</button>
+            </div>
+            <div id="modelListDisplay"
+                style="margin-top:10px; font-size:0.75em; color: #64748b; max-height: 100px; overflow-y: auto; display: none; background: #f1f5f9; padding: 5px; border-radius: 4px;">
+            </div>
+        </div>
+    </div>
+    <!-- Flash Card Setup Modal -->
+    <div id="fcSetupModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 400px;">
+            <h3>Flash Card Setup</h3>
+            <div style="display: flex; flex-direction: column; gap: 15px; margin: 20px 0;">
+                <div>
+                    <label style="font-weight: bold; display: block; margin-bottom: 5px;">Filter by Status</label>
+                    <select id="fcStatusFilter" style="width: 100%; padding: 8px;">
+                        <option value="all">All Words</option>
+                        <option value="unknown" selected>Unknown Only (Prioritized)</option>
+                        <option value="learned">Learned Only</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-weight: bold; display: block; margin-bottom: 5px;">Filter by Letter</label>
+                    <select id="fcLetterFilter" style="width: 100%; padding: 8px;">
+                        <option value="all">All Letters</option>
+                        <!-- JS will populate A-Z -->
+                    </select>
+                </div>
+                <div style="font-size: 0.85em; color: #666; background: #f0f9ff; padding: 10px; border-radius: 4px;">
+                    <strong>Mode:</strong> Review Only (No Status Changes will be made)
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="fcStartBtn" class="primary">Start Game</button>
+                <button id="fcSetupCancelBtn" class="secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Card Game Modal -->
+    <div id="fcGameModal" class="modal hidden" style="z-index: 2000;">
+        <!-- Overlay for click-to-continue -->
+        <div id="fcClickOverlay" style="position: absolute; inset: 0; z-index: 2010; display: none; cursor: pointer;">
+        </div>
+        <div class="modal-content"
+            style="max-width: 500px; width: 90%; min-height: 400px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <span id="fcProgress">Word 1/10</span>
+                <button id="fcCloseBtn" class="btn-delete" style="padding: 4px 8px;">Exit</button>
+            </div>
+
+            <div id="fcCard"
+                style="flex: 1; display: flex; align-items: center; justify-content: center; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 20px; padding: 20px; text-align: center; min-height: 120px; position: relative;">
+                <div id="fcQuestion" style="font-size: 2em; font-weight: bold; color: #1e293b;">Question</div>
+                <div id="fcFeedback"
+                    style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 4em; font-weight: bold; background: rgba(255,255,255,0.9); border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity 0.3s;">
+                    <!-- ✓ or ✗ -->
+                </div>
+            </div>
+
+            <div id="fcOptions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu for Existing Words -->
+    <div id="wordContextModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 350px;">
+            <h3 id="contextWordDisplay">Word Action</h3>
+            <div class="modal-actions">
+                <button id="contextSearchBtn" class="secondary" style="border-color: #3b82f6; color: #3b82f6;">Youdao
+                    Dict
+                    (英汉)</button>
+                <button id="contextCancelBtn" class="secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="vocabulary.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
